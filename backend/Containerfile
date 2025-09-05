@@ -1,0 +1,61 @@
+# Red Hat Learning Paths Backend Containerfile
+# Using RHEL-based UBI image for Red Hat compatibility
+
+FROM registry.access.redhat.com/ubi8/python-39:latest
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Set working directory
+WORKDIR /app
+
+# Switch to root to install system dependencies
+USER root
+
+# Install system dependencies
+RUN dnf update -y && \
+    dnf install -y \
+        gcc \
+        g++ \
+        postgresql-devel \
+        python39-devel \
+        && \
+    dnf clean all
+
+# Create app user and group
+RUN groupadd -r appuser && \
+    useradd -r -g appuser -d /app -s /sbin/nologin appuser
+
+# Copy requirements first for better layer caching
+COPY --chown=appuser:appuser requirements.txt .
+
+# Switch to app user for security
+USER appuser
+
+# Upgrade pip and install Python dependencies
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt
+
+# Copy application code
+COPY --chown=appuser:appuser . .
+
+# Create directories for logs and data
+RUN mkdir -p /app/logs /app/data
+
+# Expose port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Set default environment variables
+ENV PYTHONPATH=/app \
+    OLLAMA_BASE_URL=http://ollama:11434 \
+    DATABASE_URL=postgresql://postgres:password@postgres:5432/redhat_learning_paths
+
+# Run the application
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

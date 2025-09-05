@@ -1,0 +1,19 @@
+{
+  "name": "redhat-learning-paths",
+  "version": "1.0.0",
+  "description": "Red Hat Learning Path Application with Ollama Integration",
+  "main": "index.js",
+  "scripts": {
+    "dev": "podman play kube podman-pod.yaml",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "redhat",
+    "learning",
+    "ollama",
+    "openshift",
+    "podman"
+  ],
+  "author": "",
+  "license": "MIT"
+}
